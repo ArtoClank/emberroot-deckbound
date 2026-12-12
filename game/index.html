@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberroot Deckbound — roguelike deckbuilder</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#120b08;color:#fff3e0;font-family:Georgia,'Trebuchet MS',system-ui,serif}
+body{background:
+ radial-gradient(900px 500px at 50% -10%,#7a2d12 0%,transparent 60%),
+ radial-gradient(700px 420px at 85% 110%,#14532d88 0%,transparent 60%),
+ radial-gradient(600px 400px at 8% 100%,#5b21b655 0%,transparent 60%),
+ linear-gradient(180deg,#1d1008,#120b08 55%,#0b1410)}
+#status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app{max-width:1280px;margin:0 auto;padding:10px 16px 18px;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+/* top bar */
+#topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#00000055;border:1px solid #ffb70344;border-radius:14px;padding:8px 14px}
+.brand{font-weight:900;letter-spacing:1px;color:#ffd166;font-size:19px}
+.brand span{color:#ff8c42}
+.stat{font-size:17px;font-weight:700}
+.stat.hp{color:#ff7b7b}.stat.gold{color:#ffd166}
+.hpbar{width:150px;height:14px;background:#3a1512;border-radius:8px;overflow:hidden;border:1px solid #ff7b7b66}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#e63946,#ff8c42)}
+.relics{display:flex;gap:6px;flex-wrap:wrap}
+.relic{background:#3d2b07;border:1px solid #ffd16688;color:#ffe9a8;border-radius:999px;padding:3px 10px;font-size:13px}
+.potion{background:#223;border:2px solid #7dd3fc;border-radius:10px;font-size:19px;padding:2px 8px}
+/* screens */
+.screen{padding:14px 4px}
+h1{font-size:74px;line-height:.95;margin:6px 0;color:#ffd166;text-shadow:0 4px 0 #7a2d12,0 10px 34px #ff6b0055;letter-spacing:2px}
+h1 span{color:#ff8c42}
+h2{font-size:36px;margin:8px 0;color:#ffd166;text-align:center}
+.msg{text-align:center;font-size:19px;color:#ffe9c9;margin:6px 0 12px}
+.center-screen{text-align:center}
+.big-icon{font-size:84px;text-align:center;filter:drop-shadow(0 8px 24px #ff8c4288)}
+.big-btn{background:linear-gradient(180deg,#ff9e2c,#e4572e);color:#fff;border:3px solid #ffd166;border-radius:16px;
+ font-size:24px;font-weight:900;letter-spacing:1px;padding:15px 38px;box-shadow:0 8px 28px #e4572e66;margin:14px}
+.big-btn:hover{transform:translateY(-2px)}
+.big-btn.ghost{background:#2a1a10;color:#ffd166}
+.controls{color:#cdbfa5;font-size:15px;text-align:center}
+.howto{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.howto span{background:#00000066;border:1px solid #ffffff33;border-radius:999px;padding:6px 14px;font-size:15px}
+/* title */
+.title-screen{text-align:center;padding-top:8px}
+.title-hero{filter:drop-shadow(0 12px 30px #ffb70355)}
+.tagline{font-size:21px;line-height:1.45;color:#ffe9c9}
+.title-cards{display:flex;gap:16px;justify-content:center;margin:16px 0 4px}
+.title-cards .card{transform:rotate(-3deg)}
+.title-cards .card:nth-child(2){transform:translateY(-12px)}
+.title-cards .card:nth-child(3){transform:rotate(3deg)}
+/* cards */
+.card{position:relative;width:158px;height:222px;border-radius:16px;border:3px solid hsl(var(--hue) 80% 62%);
+ background:linear-gradient(165deg,hsl(var(--hue) 65% 30%),#1c110a 68%);
+ color:#fff8ea;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;
+ box-shadow:0 10px 24px #000a,inset 0 0 0 2px #00000055;text-align:center;transition:transform .12s}
+.card:hover:not(.disabled){transform:translateY(-14px) scale(1.04);z-index:3}
+.card.big{width:196px;height:272px}
+.card.disabled{filter:grayscale(.65) brightness(.72)}
+.card.selected{outline:4px solid #ffd166;transform:translateY(-16px) scale(1.05)}
+.cost{position:absolute;top:-12px;left:-12px;width:42px;height:42px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#fff3b0,#ffb703 55%,#e07b00);color:#4a2400;
+ font-size:24px;font-weight:900;display:grid;place-items:center;border:3px solid #fff3b0;box-shadow:0 4px 14px #ffb70388}
+.card-name{font-size:17px;font-weight:900;line-height:1.1;min-height:38px;display:grid;place-items:center}
+.card.big .card-name{font-size:20px}
+.card-art{width:100%;height:78px;border-radius:10px;display:grid;place-items:center;
+ background:radial-gradient(circle at 50% 65%,hsl(var(--hue) 95% 62%),hsl(var(--hue) 80% 30%) 65%,#140b06);
+ border:2px solid #ffffff33}
+.card.big .card-art{height:104px}
+.card-icon{font-size:46px;filter:drop-shadow(0 4px 8px #000a)}
+.card.big .card-icon{font-size:58px}
+.card-type{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#ffd9a0}
+.card-text{font-size:15px;line-height:1.3}
+.card.big .card-text{font-size:17px}
+.card-key{position:absolute;bottom:6px;right:8px;background:#000a;border:1px solid #fff6;border-radius:6px;padding:0 7px;font-size:13px}
+.card.rare{border-color:#ffd166;box-shadow:0 0 26px #ffd16666,0 10px 24px #000a}
+/* combat */
+.combat-top{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.turn-badge{background:#e4572e;color:#fff;font-weight:900;border-radius:999px;padding:5px 16px;letter-spacing:1px}
+.combat-top .msg{flex:1}
+.pile-counts{font-size:17px;background:#00000066;border:1px solid #ffffff33;border-radius:999px;padding:5px 14px}
+.arena{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;min-height:330px;
+ background:radial-gradient(760px 300px at 50% 100%,#3d5a2a66,transparent),linear-gradient(180deg,transparent,#00000055);
+ border-radius:20px;padding:16px 26px 10px;border:1px solid #ffffff1f}
+.enemies{display:flex;gap:34px;align-items:flex-end}
+.enemy,.hero-side{text-align:center;width:210px}
+.enemy.targetable{cursor:crosshair}
+.enemy.targetable .creature{filter:drop-shadow(0 0 18px #ffd166)}
+.enemy.cursor .enemy-name{color:#ffd166}
+.enemy.dead{opacity:.32;filter:grayscale(1)}
+.intent{display:inline-block;font-size:19px;font-weight:900;border-radius:999px;padding:6px 16px;margin-bottom:4px;
+ background:#5c0e0e;color:#ffb3ab;border:2px solid #ff6b5e;box-shadow:0 4px 16px #000a}
+.intent.block{background:#123a5c;color:#a8d8ff;border-color:#5eb2ff}
+.intent.buff{background:#4a2c07;color:#ffd9a0;border-color:#ffb703}
+.intent.debuff{background:#35124f;color:#d8b4fe;border-color:#9b5de5}
+.intent.none{background:#222;color:#aaa;border-color:#555}
+.enemy-name{font-size:20px;font-weight:900;margin-top:2px}
+.ehp{position:relative;height:22px;background:#2b0f0d;border:1px solid #ff7b7b77;border-radius:8px;overflow:hidden;margin-top:5px}
+.ehp i{display:block;height:100%;background:linear-gradient(90deg,#c9182b,#ff6b4a)}
+.ehp.hero i{background:linear-gradient(90deg,#1f9d63,#7bc950)}
+.ehp span{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:900;text-shadow:0 1px 3px #000}
+.chips{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:6px;min-height:26px}
+.chip{font-size:13px;font-weight:700;border-radius:999px;padding:2px 9px;background:#000a;border:1px solid #fff5}
+.chip.block{color:#a8d8ff}.chip.poison{color:#b7f26d}.chip.weak{color:#d8b4fe}.chip.vuln{color:#ffb3ab}.chip.str{color:#ffd166}
+.combat-bottom{display:flex;gap:16px;align-items:flex-end;margin-top:14px}
+.energy-orb{width:104px;height:104px;border-radius:50%;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 35% 28%,#fff8cf,#ffb703 52%,#c75b00);color:#4a2400;border:4px solid #fff3b0;
+ box-shadow:0 0 34px #ffb70399}
+.energy-orb b{font-size:42px;line-height:1}
+.energy-orb span{font-size:13px;font-weight:900;text-align:center}
+.hand{display:flex;gap:12px;flex:1;justify-content:center;min-height:232px;align-items:flex-end}
+.empty-hand{font-size:19px;color:#cdbfa5}
+.combat-actions{width:210px;flex:none}
+.end-turn{width:100%;background:linear-gradient(180deg,#2e9e66,#17663f);color:#fff;border:3px solid #9be15d;
+ border-radius:16px;font-size:22px;font-weight:900;padding:16px 8px;box-shadow:0 8px 24px #2e9e6655}
+.log{margin-top:10px;font-size:13.5px;color:#e8dcc4;background:#00000066;border-radius:10px;padding:8px 10px;min-height:76px;line-height:1.45}
+.target-hint{text-align:center;font-size:19px;color:#ffd166;font-weight:700}
+.shake{animation:shake .32s}
+@keyframes shake{25%{transform:translateX(-7px)}55%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+/* map */
+.map-screen h2{text-align:left}
+.map-wrap{display:flex;gap:18px}
+.map-svg{flex:1;height:545px;background:radial-gradient(520px 380px at 50% 20%,#5b21b633,transparent),#00000055;border:1px solid #ffb70333;border-radius:20px}
+.map-screen .msg{margin-bottom:4px}
+.map-line{stroke:#8a6d3b;stroke-width:3;stroke-dasharray:7 7;opacity:.55}
+.map-line.active{stroke:#ffd166;stroke-width:5;opacity:1}
+.map-node circle{stroke:#000a;stroke-width:3}
+.map-node{opacity:.48}
+.map-node.done{opacity:.85}
+.map-node.current{opacity:1}
+.map-node.current circle{stroke:#fff;stroke-width:4}
+.map-node.reachable{opacity:1;cursor:pointer}
+.map-node.reachable circle{stroke:#ffd166;stroke-width:4;filter:drop-shadow(0 0 12px #ffd166)}
+.map-node.reachable:hover circle{stroke:#fff}
+.node-icon{font-size:25px;text-anchor:middle;fill:#fff;font-weight:900}
+.node-label{font-size:13px;text-anchor:middle;fill:#ffe9c9;font-weight:700}
+.map-side{width:300px;flex:none;background:#00000055;border:1px solid #ffffff2a;border-radius:20px;padding:16px}
+.map-side h3{margin:0 0 10px;color:#ffd166;font-size:21px}
+.deck-list div{display:flex;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid #ffffff18;font-size:16px}
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.legend span{background:#ffffff14;border-radius:999px;padding:4px 10px;font-size:13.5px}
+/* reward / shop / choices */
+.reward-cards{display:flex;gap:20px;justify-content:center;margin:18px 0;flex-wrap:wrap}
+.relic-gain{font-size:21px;color:#ffe9a8}
+.choice-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:16px;align-items:stretch}
+.choice{background:linear-gradient(180deg,#3a2413,#211207);color:#ffe9c9;border:2px solid #ffb70388;border-radius:16px;
+ font-size:21px;font-weight:800;padding:18px 26px;line-height:1.4}
+.choice span{font-size:15px;color:#cdbfa5;font-weight:400}
+.choice:hover:not(:disabled){border-color:#ffd166;transform:translateY(-2px)}
+.shop-item{display:flex;flex-direction:column;gap:8px;align-items:center}
+.buy{background:#ffd166;color:#4a2c00;border:none;border-radius:10px;font-size:18px;font-weight:900;padding:9px 22px}
+.end-stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:19px;margin:18px}
+.end-stats span{background:#00000066;border:1px solid #ffd16655;border-radius:999px;padding:8px 18px}
+@media (max-width:900px){h1{font-size:46px}.hand{flex-wrap:wrap}.map-wrap{flex-direction:column}.map-side{width:auto}
+ .arena{flex-direction:column;align-items:center}.enemies{flex-wrap:wrap;justify-content:center}}
+</style>
+</head>
+<body>
+<main id="app" aria-label="Emberroot Deckbound roguelike deckbuilder game"></main>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
